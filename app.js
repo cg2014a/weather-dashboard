@@ -3094,7 +3094,6 @@ let appUpdateCheckPromise = null;
 let hourlySelectionActive = false;
 let activeHourlyIndex = 0;
 let activeHourlyMetric = "precip";
-let hourlyExtended = false;
 let dailyLayoutMode = loadDailyLayoutMode();
 let selectedTheme = loadTheme();
 let selectedLayout = loadLayout();
@@ -3594,7 +3593,7 @@ function cacheElements() {
     "pullRefresh", "locationLabel", "appClock", "dockHourlyToggle", "dockRadarToggle", "settingsToggle", "notificationsToggle", "notificationSettingsHeading", "notificationsPanel", "notificationsClose", "settingsPanel", "settingsClose", "locationForm", "locationInput", "useMyLocation", "locationStatus", "autoLocationToggle", "dailyLayoutToggle", "themeLight", "themeDark", "layoutClassic", "layoutModern", "morningNotificationToggle", "severeAlertsToggle", "notificationAdvanced", "notificationTestControl", "severeAlertTestControl", "sendTestNotification", "sendActiveNwsAlertTestNotification", "morningNotificationStatus",
     "currentCard", "currentTemp", "currentIcon", "allergenAlerts",
     "condition", "currentOutlook", "outlookIcon", "feelsLike", "currentStats", "detailsGrid", "precipCard", "precipIcon", "precipSummary", "alertCard",
-    "alertHeadline", "alertBody", "alertDetails", "hourlyForecast", "hourlyRangeLabel", "hourlyPrecipToggle", "hourlyWindToggle", "dailyForecast",
+    "alertHeadline", "alertBody", "alertDetails", "hourlyForecast", "hourlyRangeLabel", "hourlyPrecipToggle", "hourlyWindToggle", "hourlyListPanel", "hourlyList", "hourlyListRange", "hourlyListClose", "dailyForecast",
     "expandedWeather", "currentNarrative", "radarPreviewCard", "radarPreviewFrame", "radarFrame", "radarPreviewLabel", "radarPanelLabel", "radarToggle", "radarPanel", "radarClose", "radarTime",
     "pollenPanel", "pollenClose", "pollenList", "pollenSummary"
   ].forEach((id) => {
@@ -4222,8 +4221,7 @@ function windChartY(speed, maxSpeed) {
 function renderHourly(hours) {
   elements.hourlyForecast.replaceChildren();
   lastHourlyHours = Array.isArray(hours) ? hours : [];
-  const chartHours = getCurrentHourForecast(lastHourlyHours).slice(0, hourlyExtended ? 24 : 8);
-  elements.hourlyForecast.classList.toggle("is-extended", hourlyExtended);
+  const chartHours = getCurrentHourForecast(lastHourlyHours).slice(0, 8);
   elements.hourlyRangeLabel.textContent = chartHours.length
     ? `Next ${chartHours.length} ${chartHours.length === 1 ? "hour" : "hours"}`
     : "Hourly forecast";
@@ -4349,7 +4347,7 @@ function renderHourly(hours) {
 }
 
 function setActiveHourly(index) {
-  const chartHours = getCurrentHourForecast(lastHourlyHours).slice(0, hourlyExtended ? 24 : 8);
+  const chartHours = getCurrentHourForecast(lastHourlyHours).slice(0, 8);
   if (!chartHours.length) return;
   activeHourlyIndex = Math.max(0, Math.min(index, chartHours.length - 1));
   hourlySelectionActive = activeHourlyIndex !== 0;
@@ -4363,6 +4361,66 @@ function setActiveHourly(index) {
   } else if (activeDashboardData?.details) {
     renderDetails(activeDashboardData.details);
   }
+}
+
+function renderHourlyList(hours) {
+  const listHours = getCurrentHourForecast(Array.isArray(hours) ? hours : []).slice(0, 24);
+  elements.hourlyList.replaceChildren();
+  elements.hourlyListRange.textContent = listHours.length
+    ? `Next ${listHours.length} ${listHours.length === 1 ? "hour" : "hours"}`
+    : "Forecast updating";
+  if (!listHours.length) {
+    const empty = document.createElement("p");
+    empty.className = "hourly-empty";
+    empty.textContent = "Hourly forecast is updating.";
+    elements.hourlyList.appendChild(empty);
+    return;
+  }
+
+  const firstHour = new Date();
+  firstHour.setMinutes(0, 0, 0);
+  let previousDay = "";
+  listHours.forEach((hour, index) => {
+    const date = new Date(firstHour);
+    date.setHours(firstHour.getHours() + index);
+    const day = date.toDateString();
+    if (day !== previousDay) {
+      const dayHeading = document.createElement("h3");
+      dayHeading.className = "hourly-list-day";
+      dayHeading.textContent = index === 0 ? "Today" : "Tomorrow";
+      elements.hourlyList.appendChild(dayHeading);
+      previousDay = day;
+    }
+
+    const row = document.createElement("div");
+    const when = document.createElement("div");
+    const time = document.createElement("strong");
+    const icon = document.createElement("img");
+    const values = document.createElement("div");
+    row.className = "hourly-list-row";
+    when.className = "hourly-list-time";
+    values.className = "hourly-list-values";
+    time.textContent = hour.time;
+    icon.src = iconSrc(hour.icon);
+    icon.alt = "";
+    when.append(time, icon);
+
+    const addMetric = (label, value) => {
+      const metric = document.createElement("div");
+      const name = document.createElement("small");
+      const reading = document.createElement("strong");
+      metric.className = "hourly-list-metric";
+      name.textContent = label;
+      reading.textContent = value;
+      metric.append(name, reading);
+      values.appendChild(metric);
+    };
+    addMetric("Temp", formatTemp(hour.temp));
+    addMetric("Wind", `${parseWindMph(hour.wind)} mph${hour.windDirection ? ` ${hour.windDirection}` : ""}`);
+    addMetric("Precipitation", `${parsePercentValue(hour.precip)}%`);
+    row.append(when, values);
+    elements.hourlyList.appendChild(row);
+  });
 }
 
 function renderDaily(days) {
@@ -4640,17 +4698,16 @@ function togglePanel(button, panel, force) {
   }
   panel.hidden = !shouldOpen;
   button.setAttribute("aria-expanded", String(shouldOpen));
-  if (panel === elements.expandedWeather) {
-    elements.dockHourlyToggle.setAttribute("aria-expanded", String(shouldOpen));
-    if (!shouldOpen && hourlyExtended) {
-      hourlyExtended = false;
-      activeHourlyIndex = 0;
-      hourlySelectionActive = false;
-      if (activeDashboardData?.details) renderDetails(activeDashboardData.details);
-      renderHourly(lastHourlyHours);
-    }
-  }
+  if (panel === elements.expandedWeather && shouldOpen) toggleHourlyList(false);
   if (dailyCard) dailyCard.classList.toggle("is-open", shouldOpen);
+}
+
+function toggleHourlyList(force) {
+  const shouldOpen = typeof force === "boolean" ? force : elements.hourlyListPanel.hidden;
+  if (shouldOpen) togglePanel(elements.currentCard, elements.expandedWeather, false);
+  elements.hourlyListPanel.hidden = !shouldOpen;
+  elements.dockHourlyToggle.setAttribute("aria-expanded", String(shouldOpen));
+  if (shouldOpen) elements.hourlyListPanel.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function toggleRadar(force) {
@@ -4754,16 +4811,8 @@ function bindInteractions() {
     togglePanel(elements.currentCard, elements.expandedWeather);
   });
   elements.radarPreviewCard.addEventListener("click", () => toggleRadar(true));
-  elements.dockHourlyToggle.addEventListener("click", () => {
-    hourlyExtended = true;
-    activeHourlyIndex = 0;
-    hourlySelectionActive = false;
-    if (activeDashboardData?.details) renderDetails(activeDashboardData.details);
-    renderHourly(lastHourlyHours);
-    togglePanel(elements.currentCard, elements.expandedWeather, true);
-    elements.hourlyForecast.scrollLeft = 0;
-    elements.hourlyForecast.scrollIntoView({ behavior: "smooth", block: "start" });
-  });
+  elements.dockHourlyToggle.addEventListener("click", () => toggleHourlyList());
+  elements.hourlyListClose.addEventListener("click", () => toggleHourlyList(false));
   elements.dockRadarToggle.addEventListener("click", () => toggleRadar(true));
   elements.radarToggle.addEventListener("click", (event) => {
     event.stopPropagation();
@@ -4891,6 +4940,7 @@ async function renderDashboard() {
     renderPrecipitation(data.precipitation);
     renderAlert(data.alert);
     renderHourly(data.hourly);
+    renderHourlyList(data.hourly);
     renderDaily(data.daily);
     if (data.dailyOutlookPromise) {
       data.dailyOutlookPromise.then((daily) => {
@@ -4918,7 +4968,7 @@ async function renderDashboard() {
           renderCurrentWeather(activeDashboardData);
         }
         if (hourlySelectionActive) {
-          const hour = getCurrentHourForecast(Array.isArray(activeDashboardData.hourly) ? activeDashboardData.hourly : []).slice(0, hourlyExtended ? 24 : 8)[activeHourlyIndex];
+          const hour = getCurrentHourForecast(Array.isArray(activeDashboardData.hourly) ? activeDashboardData.hourly : []).slice(0, 8)[activeHourlyIndex];
           renderDetails(hourlyDetailCards(hour, activeDashboardData.details), { preserveAllergenAlerts: true });
         } else {
           renderDetails(activeDashboardData.details);
@@ -4938,6 +4988,7 @@ async function renderDashboard() {
     renderPrecipitation(fallback.precipitation);
     renderAlert(fallback.alert);
     renderHourly(fallback.hourly);
+    renderHourlyList(fallback.hourly);
     renderDaily(fallback.daily);
   }
 }

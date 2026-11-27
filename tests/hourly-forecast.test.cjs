@@ -10,14 +10,16 @@ function element() {
   const classes = new Set();
   return {
     children: [],
+    attributes: {},
     classList: {
       add(name) { classes.add(name); },
       toggle(name, enabled) { if (enabled) classes.add(name); else classes.delete(name); },
       contains(name) { return classes.has(name); }
     },
     style: { setProperty() {} },
-    setAttribute() {},
+    setAttribute(name, value) { this.attributes[name] = value; },
     addEventListener() {},
+    scrollIntoView() {},
     append(...children) { this.children.push(...children); },
     appendChild(child) { this.children.push(child); },
     prepend(child) { this.children.unshift(child); },
@@ -33,7 +35,7 @@ function loadApp() {
   };
   const context = { console, document, localStorage: { getItem: () => null }, URL, URLSearchParams };
   vm.createContext(context);
-  vm.runInContext(`${source}\nthis.testApi = { WeatherService, renderHourly, elements, setExtended(value) { hourlyExtended = value; } };`, context);
+  vm.runInContext(`${source}\nthis.testApi = { WeatherService, renderHourly, renderHourlyList, toggleHourlyList, elements };`, context);
   return context.testApi;
 }
 
@@ -51,23 +53,45 @@ test("hourly mapping keeps 24 forecast hours", () => {
   assert.equal(hours[23].temp, 93);
 });
 
-test("Hourly dock mode renders 24 hours while the default card renders 8", () => {
-  const { renderHourly, elements, setExtended } = loadApp();
+test("Hourly panel lists 24 hours with temperature, wind, and precipitation", () => {
+  const { renderHourly, renderHourlyList, elements } = loadApp();
   elements.hourlyForecast = element();
   elements.hourlyRangeLabel = element();
+  elements.hourlyList = element();
+  elements.hourlyListRange = element();
   const hours = Array.from({ length: 24 }, (_, index) => ({
-    icon: "weather-sunny.svg", temp: 70 + index, precip: `${index}%`, wind: "5 mph"
+    icon: "weather-sunny.svg", temp: 70 + index, precip: `${index}%`, wind: "5 mph", windDirection: "NW"
   }));
 
   renderHourly(hours);
   assert.equal(elements.hourlyForecast.children[0].children.filter((child) => child.className?.includes("hourly-column")).length, 8);
   assert.equal(elements.hourlyRangeLabel.textContent, "Next 8 hours");
 
-  setExtended(true);
-  renderHourly(hours);
-  assert.equal(elements.hourlyForecast.children[0].children.filter((child) => child.className?.includes("hourly-column")).length, 24);
-  assert.equal(elements.hourlyRangeLabel.textContent, "Next 24 hours");
-  assert.equal(elements.hourlyForecast.classList.contains("is-extended"), true);
+  renderHourlyList(hours);
+  const rows = elements.hourlyList.children.filter((child) => child.className === "hourly-list-row");
+  assert.equal(rows.length, 24);
+  assert.equal(elements.hourlyListRange.textContent, "Next 24 hours");
+  assert.deepEqual(rows[0].children[1].children.map((metric) => metric.children.map((part) => part.textContent)), [
+    ["Temp", "70°"], ["Wind", "5 mph NW"], ["Precipitation", "0%"]
+  ]);
+  assert.equal(rows[23].children[1].children[0].children[1].textContent, "93°");
+});
+
+test("opening the Hourly panel collapses the Current Weather details", () => {
+  const { toggleHourlyList, elements } = loadApp();
+  elements.currentCard = element();
+  elements.expandedWeather = element();
+  elements.expandedWeather.hidden = false;
+  elements.hourlyListPanel = element();
+  elements.hourlyListPanel.hidden = true;
+  elements.dockHourlyToggle = element();
+
+  toggleHourlyList(true);
+  assert.equal(elements.expandedWeather.hidden, true);
+  assert.equal(elements.hourlyListPanel.hidden, false);
+  assert.equal(elements.dockHourlyToggle.attributes["aria-expanded"], "true");
+  toggleHourlyList(false);
+  assert.equal(elements.hourlyListPanel.hidden, true);
 });
 
 test("backup hourly periods use each hour's forecast temperature", () => {

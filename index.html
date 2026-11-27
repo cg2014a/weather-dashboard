@@ -12,8 +12,8 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.svg" />
     <link rel="icon" href="icons/app-icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css?v2-68" />
-    <script src="version.js?v2-68"></script>
+    <link rel="stylesheet" href="style.css?v2-69" />
+    <script src="version.js?v2-69"></script>
   </head>
   <body>
     <div class="pull-refresh" id="pullRefresh" aria-hidden="true">Release to refresh</div>
@@ -22,7 +22,7 @@
         <p class="app-kicker">
           <span class="kicker-copy"><span class="kicker-brand">SkyStation<span class="kicker-brand-suffix"> Weather</span></span><span class="kicker-separator" aria-hidden="true">·</span><span id="locationLabel" class="kicker-location">Olathe, KS</span><time id="appClock">--:--</time></span>
           <span class="header-actions" role="group" aria-label="Weather shortcuts">
-            <button class="settings-button dock-hourly-button" id="dockHourlyToggle" type="button" aria-label="Hourly forecast" aria-controls="expandedWeather" aria-expanded="false">
+            <button class="settings-button dock-hourly-button" id="dockHourlyToggle" type="button" aria-label="Hourly forecast" aria-controls="hourlyListPanel" aria-expanded="false">
               <img src="icons/nav-hourly.svg" alt="" />
               <span class="dock-label" aria-hidden="true">Hourly</span>
             </button>
@@ -72,6 +72,17 @@
             </section>
             <section class="quick-grid" id="detailsGrid" aria-label="Weather details"></section>
           </section>
+        </section>
+
+        <section class="forecast-card hourly-list-panel" id="hourlyListPanel" aria-labelledby="hourly-list-title" hidden>
+          <div class="section-heading hourly-list-heading">
+            <div>
+              <h2 id="hourly-list-title">Hourly Forecast</h2>
+              <span id="hourlyListRange">Next 24 hours</span>
+            </div>
+            <button id="hourlyListClose" type="button" aria-label="Close hourly forecast">Close</button>
+          </div>
+          <div class="hourly-list" id="hourlyList"></div>
         </section>
 
         <button class="alert-card" id="alertCard" type="button" aria-label="Weather alert details" aria-expanded="false" hidden>
@@ -243,8 +254,8 @@
         </section>
       </div>
     </section>
-    <script src="atmospore-client.js?v2-68"></script>
-    <script src="app.js?v2-68"></script>
+    <script src="atmospore-client.js?v2-69"></script>
+    <script src="app.js?v2-69"></script>
   </body>
 </html>
 
