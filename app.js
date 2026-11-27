@@ -3569,7 +3569,7 @@ function updateRadarLocation(location) {
 
 function cacheElements() {
   [
-    "pullRefresh", "locationLabel", "appClock", "settingsToggle", "notificationsToggle", "notificationSettingsHeading", "notificationsPanel", "notificationsClose", "settingsPanel", "settingsClose", "locationForm", "locationInput", "useMyLocation", "locationStatus", "autoLocationToggle", "dailyLayoutToggle", "themeLight", "themeDark", "layoutClassic", "layoutModern", "morningNotificationToggle", "severeAlertsToggle", "notificationAdvanced", "notificationTestControl", "severeAlertTestControl", "sendTestNotification", "sendActiveNwsAlertTestNotification", "morningNotificationStatus",
+    "pullRefresh", "locationLabel", "appClock", "dockRadarToggle", "settingsToggle", "notificationsToggle", "notificationSettingsHeading", "notificationsPanel", "notificationsClose", "settingsPanel", "settingsClose", "locationForm", "locationInput", "useMyLocation", "locationStatus", "autoLocationToggle", "dailyLayoutToggle", "themeLight", "themeDark", "layoutClassic", "layoutModern", "morningNotificationToggle", "severeAlertsToggle", "notificationAdvanced", "notificationTestControl", "severeAlertTestControl", "sendTestNotification", "sendActiveNwsAlertTestNotification", "morningNotificationStatus",
     "currentCard", "currentTemp", "currentIcon", "allergenAlerts",
     "condition", "currentOutlook", "outlookIcon", "feelsLike", "currentStats", "detailsGrid", "precipCard", "precipIcon", "precipSummary", "alertCard",
     "alertHeadline", "alertBody", "alertDetails", "hourlyForecast", "hourlyPrecipToggle", "hourlyWindToggle", "dailyForecast",
@@ -4620,6 +4620,7 @@ function togglePanel(button, panel, force) {
 function toggleRadar(force) {
   const shouldOpen = typeof force === "boolean" ? force : elements.radarPanel.hidden;
   togglePanel(elements.radarToggle, elements.radarPanel, shouldOpen);
+  elements.dockRadarToggle.setAttribute("aria-expanded", String(shouldOpen));
   elements.radarPanel.classList.toggle("is-fullscreen", shouldOpen);
   document.body.classList.toggle("radar-open", shouldOpen);
   elements.radarClose.textContent = shouldOpen ? "Back" : "Close";
@@ -4717,6 +4718,7 @@ function bindInteractions() {
     togglePanel(elements.currentCard, elements.expandedWeather);
   });
   elements.radarPreviewCard.addEventListener("click", () => toggleRadar(true));
+  elements.dockRadarToggle.addEventListener("click", () => toggleRadar(true));
   elements.radarToggle.addEventListener("click", (event) => {
     event.stopPropagation();
     toggleRadar(true);

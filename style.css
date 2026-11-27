@@ -60,6 +60,7 @@ img { display: block; max-width: 100%; }
 .kicker-brand, .kicker-separator, .app-kicker time { flex: 0 0 auto; }
 .kicker-location { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .header-actions { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; }
+#dockRadarToggle, .dock-label { display: none; }
 .settings-button { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 1px; padding: 0; border: 0; border-radius: 999px; background: transparent; cursor: pointer; }
 .settings-button img { width: 15px; height: 15px; opacity: .7; }
 .settings-button:focus-visible { outline: 2px solid rgba(26, 115, 232, .35); outline-offset: 2px; }
@@ -798,4 +799,61 @@ body.pollen-open { overflow: hidden; }
   .settings-heading, .settings-group[aria-labelledby="changeLocationHeading"], .settings-sources { grid-column: 1; }
   .settings-heading { top: -14px; margin: -14px -14px 0; padding: 12px 14px 9px; }
   .settings-group { padding: 9px 0; }
+}
+
+@media (max-width: 560px) {
+  .weather-page, :root.layout-modern .weather-page { padding-bottom: calc(98px + env(safe-area-inset-bottom)); }
+  .app-kicker time { display: block; }
+  .header-actions, :root.layout-modern .header-actions {
+    position: fixed;
+    z-index: 18;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    left: 50%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: min(calc(100% - 24px), 320px);
+    margin: 0;
+    padding: 7px;
+    gap: 4px;
+    transform: translateX(-50%);
+    border: 1px solid rgba(145, 165, 190, .45);
+    border-radius: 24px;
+    background: rgba(255, 255, 255, .94);
+    box-shadow: 0 12px 32px rgba(32, 53, 77, .22);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+  #dockRadarToggle { display: flex; }
+  .header-actions .settings-button, :root.layout-modern .header-actions .settings-button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 52px;
+    margin: 0;
+    padding: 5px 2px;
+    gap: 3px;
+    border-radius: 17px;
+    background: transparent;
+    box-shadow: none;
+    color: #183746;
+    font-size: .63rem;
+    font-weight: 750;
+  }
+  .header-actions .settings-button:active { background: rgba(26, 115, 232, .12); }
+  .header-actions .settings-button img, :root.layout-modern:not(.theme-dark) .header-actions .settings-button img {
+    display: block;
+    width: 20px;
+    height: 20px;
+    filter: none;
+    opacity: 1;
+  }
+  :root.theme-dark .header-actions .settings-button img { filter: none; }
+  .header-actions .dock-label { display: block; white-space: nowrap; }
+  :root.layout-modern .header-actions { border-color: var(--modern-border); background: rgba(23, 75, 99, .94); }
+  :root.layout-modern .header-actions .settings-button { color: #fff; }
+  :root.layout-modern .header-actions .settings-button img,
+  :root.layout-modern:not(.theme-dark) .header-actions .settings-button img { filter: brightness(0) invert(1); }
+  :root.layout-modern:not(.theme-dark) .header-actions .settings-button::before { display: none; }
 }
