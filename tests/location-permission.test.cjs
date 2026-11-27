@@ -48,7 +48,7 @@ function loadLocationApp({ savedLocation = savedDeviceLocation, permissionState 
 test("saved device location does not trigger another prompt when permission is not granted", async () => {
   const app = loadLocationApp();
   const location = await app.locationForDashboard();
-  assert.equal(location.label, "Last known location");
+  assert.equal(location.label, "My Location");
   assert.equal(location.lat, savedDeviceLocation.lat);
   assert.equal(app.calls.geolocation, 0);
 });
@@ -65,7 +65,7 @@ test("saved device location refreshes when permission is already granted", async
 
 test("manual location request still works when automatic permission checks are unavailable", async () => {
   const app = loadLocationApp({ permissionsAvailable: false });
-  assert.equal((await app.locationForDashboard()).label, "Last known location");
+  assert.equal((await app.locationForDashboard()).label, "My Location");
   assert.equal(app.calls.geolocation, 0);
   const location = await app.getDeviceLocation({ userInitiated: true });
   assert.equal(location.lat, "39.1000");

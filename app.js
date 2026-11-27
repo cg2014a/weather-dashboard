@@ -3524,14 +3524,14 @@ function getDeviceLocation({ userInitiated = false } = {}) {
 async function locationForDashboard() {
   if (currentLocation?.isDeviceLocation && autoLocationEnabled) {
     if (Date.now() - lastDeviceLocationAt < WEATHER_REFRESH_MAX_AGE_MS) return currentLocation;
-    if (!await deviceLocationPermissionGranted()) return { ...currentLocation, label: "Last known location" };
+    if (!await deviceLocationPermissionGranted()) return { ...currentLocation, label: "My Location" };
     const detectedLocation = await getDeviceLocation();
     if (!currentLocation?.isDeviceLocation || !autoLocationEnabled) return currentLocation;
     if (isValidLocation(detectedLocation)) {
       saveLocation(detectedLocation);
       return detectedLocation;
     }
-    return { ...currentLocation, label: "Last known location" };
+    return { ...currentLocation, label: "My Location" };
   }
   if (hasSavedLocation()) return currentLocation;
   if (!autoLocationEnabled || hasRequestedDeviceLocation()) return isValidLocation(currentLocation) ? currentLocation : DEFAULT_LOCATION;

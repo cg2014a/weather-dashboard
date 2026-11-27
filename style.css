@@ -56,7 +56,9 @@ img { display: block; max-width: 100%; }
 .app-kicker { display: flex; align-items: center; gap: 5px; margin: 2px 2px -4px; color: var(--muted); font-size: .74rem; font-weight: 800; letter-spacing: .02em; }
 .app-kicker span,
 .app-kicker time { font-weight: 700; }
-.kicker-copy { min-width: 0; }
+.kicker-copy { display: flex; flex: 1 1 auto; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
+.kicker-brand, .kicker-separator, .app-kicker time { flex: 0 0 auto; }
+.kicker-location { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .header-actions { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; }
 .settings-button { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 1px; padding: 0; border: 0; border-radius: 999px; background: transparent; cursor: pointer; }
 .settings-button img { width: 15px; height: 15px; opacity: .7; }
@@ -442,6 +444,7 @@ body.pollen-open { overflow: hidden; }
   .weather-page { padding-left: 8px; padding-right: 8px; }
   .weather-shell { gap: 10px; }
   .app-kicker { margin-top: 0; font-size: .7rem; }
+  .kicker-brand-suffix { display: none; }
   h1 { font-size: 1.18rem; }
   .current-content { grid-template-columns: minmax(0, 1fr) clamp(152px, 44vw, 178px); gap: 8px; padding: 22px 10px 5px; }
   .expanded-weather { margin-left: 12px; margin-right: 12px; }
