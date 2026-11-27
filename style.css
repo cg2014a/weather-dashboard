@@ -802,24 +802,24 @@ body.pollen-open { overflow: hidden; }
 }
 
 @media (max-width: 560px) {
-  .weather-page, :root.layout-modern .weather-page { padding-bottom: calc(98px + env(safe-area-inset-bottom)); }
+  .weather-page, :root.layout-modern .weather-page { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
   .app-kicker time { display: block; }
   .header-actions, :root.layout-modern .header-actions {
     position: fixed;
     z-index: 18;
-    bottom: calc(10px + env(safe-area-inset-bottom));
+    bottom: calc(8px + env(safe-area-inset-bottom));
     left: 50%;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    width: min(calc(100% - 24px), 320px);
+    width: min(calc(100% - 32px), 284px);
     margin: 0;
-    padding: 7px;
-    gap: 4px;
+    padding: 5px;
+    gap: 3px;
     transform: translateX(-50%);
     border: 1px solid rgba(145, 165, 190, .45);
-    border-radius: 24px;
+    border-radius: 21px;
     background: rgba(255, 255, 255, .94);
-    box-shadow: 0 12px 32px rgba(32, 53, 77, .22);
+    box-shadow: 0 8px 24px rgba(32, 53, 77, .18);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
   }
@@ -830,22 +830,22 @@ body.pollen-open { overflow: hidden; }
     align-items: center;
     justify-content: center;
     width: 100%;
-    min-height: 52px;
+    min-height: 48px;
     margin: 0;
-    padding: 5px 2px;
-    gap: 3px;
-    border-radius: 17px;
+    padding: 4px 2px;
+    gap: 2px;
+    border-radius: 15px;
     background: transparent;
     box-shadow: none;
     color: #183746;
-    font-size: .63rem;
+    font-size: .68rem;
     font-weight: 750;
   }
   .header-actions .settings-button:active { background: rgba(26, 115, 232, .12); }
   .header-actions .settings-button img, :root.layout-modern:not(.theme-dark) .header-actions .settings-button img {
     display: block;
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     filter: none;
     opacity: 1;
   }
@@ -855,5 +855,12 @@ body.pollen-open { overflow: hidden; }
   :root.layout-modern .header-actions .settings-button { color: #fff; }
   :root.layout-modern .header-actions .settings-button img,
   :root.layout-modern:not(.theme-dark) .header-actions .settings-button img { filter: brightness(0) invert(1); }
+  :root.layout-modern:not(.theme-dark) .header-actions {
+    border-color: rgba(18, 62, 99, .18);
+    background: rgba(250, 253, 255, .97);
+  }
+  :root.layout-modern:not(.theme-dark) .header-actions .settings-button,
+  :root.layout-modern:not(.theme-dark) .header-actions .dock-label { color: #123e63; }
+  :root.layout-modern:not(.theme-dark) .header-actions .settings-button img { filter: none; }
   :root.layout-modern:not(.theme-dark) .header-actions .settings-button::before { display: none; }
 }

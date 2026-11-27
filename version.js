@@ -1,4 +1,4 @@
-self.SKYSTATION_VERSION = "v2-66";
+self.SKYSTATION_VERSION = "v2-67";
 self.SKYSTATION_CACHE_NAME = `skystation-${self.SKYSTATION_VERSION}`;
 
 if (typeof document !== "undefined") {
