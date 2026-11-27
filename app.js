@@ -48,7 +48,7 @@ const spcOutlookUrl = (layerId, { lat, lon }) => {
   return `https://mapservices.weather.noaa.gov/vector/rest/services/outlooks/SPC_wx_outlks/FeatureServer/${layerId}/query?${params}`;
 };
 const airQualityUrl = ({ lat, lon }) => `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi&hourly=us_aqi&timezone=auto&forecast_days=7`;
-const openMeteoForecastUrl = ({ lat, lon }) => `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation,rain,showers,snowfall,pressure_msl,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,rain,showers,snowfall,visibility,pressure_msl,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index&minutely_15=precipitation_probability,precipitation,rain,showers,snowfall&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,uv_index_max,sunrise,sunset&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=7&forecast_hours=168&forecast_minutely_15=60`;
+const openMeteoForecastUrl = ({ lat, lon }) => `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation,rain,showers,snowfall,pressure_msl,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,weather_code,is_day,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,rain,showers,snowfall,visibility,pressure_msl,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index&minutely_15=precipitation_probability,precipitation,rain,showers,snowfall&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,uv_index_max,sunrise,sunset&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=7&forecast_hours=168&forecast_minutely_15=60`;
 const epaUvUrl = (location) => location.zip
   ? `https://data.epa.gov/dmapservice/getEnvirofactsUVDAILY/ZIP/${location.zip}/JSON`
   : `https://data.epa.gov/dmapservice/getEnvirofactsUVDAILY/CITY/${encodeURIComponent(location.city || "")}/STATE/${location.state || ""}/JSON`;
@@ -178,7 +178,7 @@ class WeatherService {
       precipitation,
       details: this.mapDetails(currentPeriod, observation, precipitation, enrichedSupplemental, currentWind),
       alert: this.mapAlert(alerts || { features: [] }),
-      hourly: this.mapHourly(hourlyPeriods, enrichedSupplemental, currentWind),
+      hourly: this.mapHourly(hourlyPeriods.length ? hourlyPeriods : this.hourlyPeriodsFromSupplemental(enrichedSupplemental), enrichedSupplemental, currentWind),
       daily: this.mapDaily(dailyPeriods, enrichedSupplemental),
       dailyOutlookPromise,
       supplementalUpdatePromise
@@ -193,7 +193,7 @@ class WeatherService {
     if (!supplemental) throw new Error("Supplemental weather unavailable.");
 
     const currentPeriod = this.periodFromSupplemental(supplemental);
-    const hourlyPeriods = [currentPeriod, this.periodFromSupplemental(supplemental, 1)];
+    const hourlyPeriods = this.hourlyPeriodsFromSupplemental(supplemental);
     const forecastPeriods = this.dailyPeriodsFromSupplemental(supplemental);
     const pressureTrend = this.pressureTrendFromHistory(location, null, supplemental);
     const basePollen = this.getPollenData(location, supplemental, { currentPeriod, dailyPeriods: forecastPeriods });
@@ -1032,6 +1032,9 @@ class WeatherService {
         windDirection: this.numberOrNull(current.wind_direction_10m),
         windGusts: this.numberOrNull(current.wind_gusts_10m),
         precipChance: this.numberOrNull(hourly.precipitation_probability?.[0]),
+        hourlyTemperatures: (hourly.temperature_2m || []).map((value) => this.numberOrNull(value)),
+        hourlyWeatherCodes: (hourly.weather_code || []).map((value) => this.numberOrNull(value)),
+        hourlyIsDay: (hourly.is_day || []).map((value) => Number(value) === 1),
         hourlyPrecipChances: (hourly.precipitation_probability || []).map((value) => this.numberOrNull(value)),
         hourlyPrecipAmounts: (hourly.precipitation || []).map((value) => this.numberOrNull(value)),
         minutelyPrecipTimes: (data.minutely_15?.time || []).map((value) => this.openMeteoTimeMs(value, data.utc_offset_seconds)),
@@ -1298,15 +1301,33 @@ class WeatherService {
     }
   }
 
+  hourlyPeriodsFromSupplemental(supplemental) {
+    const count = Math.min(24, supplemental?.hourlyTemperatures?.length || 2);
+    return Array.from({ length: count }, (_, index) => this.periodFromSupplemental(supplemental, index));
+  }
+
   periodFromSupplemental(supplemental, hourIndex = 0) {
     const chance = this.numberOrNull(supplemental?.hourlyPrecipChances?.[hourIndex]) ?? this.numberOrNull(supplemental?.precipChance) ?? 0;
-    const temperature = this.numberOrNull(hourIndex === 0 ? supplemental?.temperature : null) ?? this.numberOrNull(supplemental?.high) ?? this.numberOrNull(supplemental?.low);
+    const temperature = this.numberOrNull(hourIndex === 0 ? supplemental?.temperature : null)
+      ?? this.numberOrNull(supplemental?.hourlyTemperatures?.[hourIndex])
+      ?? this.numberOrNull(supplemental?.high) ?? this.numberOrNull(supplemental?.low);
+    const weatherCode = this.numberOrNull(supplemental?.hourlyWeatherCodes?.[hourIndex]);
+    const shortForecast = weatherCode === null ? (chance >= PRECIP_DISPLAY_THRESHOLD ? "Rain" : "Current conditions")
+      : weatherCode >= 95 ? "Thunderstorms"
+      : weatherCode >= 85 ? "Snow showers"
+      : weatherCode >= 80 ? "Rain showers"
+      : weatherCode >= 71 ? "Snow"
+      : weatherCode >= 51 ? "Rain"
+      : weatherCode >= 45 ? "Cloudy"
+      : weatherCode >= 2 ? "Cloudy"
+      : weatherCode === 1 ? "Partly cloudy"
+      : chance >= PRECIP_DISPLAY_THRESHOLD ? "Rain" : "Clear";
     return {
-      name: hourIndex === 0 ? "Now" : "Next Hour",
+      name: hourIndex === 0 ? "Now" : "Hourly Forecast",
       startTime: new Date(Date.now() + hourIndex * 60 * 60 * 1000).toISOString(),
-      isDaytime: true,
+      isDaytime: supplemental?.hourlyIsDay?.[hourIndex] ?? true,
       temperature,
-      shortForecast: chance >= PRECIP_DISPLAY_THRESHOLD ? "Rain" : "Current conditions",
+      shortForecast,
       detailedForecast: chance >= PRECIP_DISPLAY_THRESHOLD ? `${chance}% chance of precipitation.` : "Current conditions are updating.",
       probabilityOfPrecipitation: { value: chance },
       windDirection: this.windDirectionLabel(supplemental?.windDirection),
@@ -1867,7 +1888,7 @@ class WeatherService {
   }
 
   mapHourly(periods, supplemental = {}, currentWind = null) {
-    return periods.slice(0, 12).map((period, index) => {
+    return periods.slice(0, 24).map((period, index) => {
       const windSpeed = this.firstNumber(supplemental?.hourlyWindSpeeds?.[index]);
       const windDirection = this.windDirectionLabel(this.firstNumber(supplemental?.hourlyWindDirections?.[index])) || period.windDirection || "";
       const windGust = this.firstNumber(supplemental?.hourlyWindGusts?.[index]);
@@ -3073,6 +3094,7 @@ let appUpdateCheckPromise = null;
 let hourlySelectionActive = false;
 let activeHourlyIndex = 0;
 let activeHourlyMetric = "precip";
+let hourlyExtended = false;
 let dailyLayoutMode = loadDailyLayoutMode();
 let selectedTheme = loadTheme();
 let selectedLayout = loadLayout();
@@ -3569,10 +3591,10 @@ function updateRadarLocation(location) {
 
 function cacheElements() {
   [
-    "pullRefresh", "locationLabel", "appClock", "dockRadarToggle", "settingsToggle", "notificationsToggle", "notificationSettingsHeading", "notificationsPanel", "notificationsClose", "settingsPanel", "settingsClose", "locationForm", "locationInput", "useMyLocation", "locationStatus", "autoLocationToggle", "dailyLayoutToggle", "themeLight", "themeDark", "layoutClassic", "layoutModern", "morningNotificationToggle", "severeAlertsToggle", "notificationAdvanced", "notificationTestControl", "severeAlertTestControl", "sendTestNotification", "sendActiveNwsAlertTestNotification", "morningNotificationStatus",
+    "pullRefresh", "locationLabel", "appClock", "dockHourlyToggle", "dockRadarToggle", "settingsToggle", "notificationsToggle", "notificationSettingsHeading", "notificationsPanel", "notificationsClose", "settingsPanel", "settingsClose", "locationForm", "locationInput", "useMyLocation", "locationStatus", "autoLocationToggle", "dailyLayoutToggle", "themeLight", "themeDark", "layoutClassic", "layoutModern", "morningNotificationToggle", "severeAlertsToggle", "notificationAdvanced", "notificationTestControl", "severeAlertTestControl", "sendTestNotification", "sendActiveNwsAlertTestNotification", "morningNotificationStatus",
     "currentCard", "currentTemp", "currentIcon", "allergenAlerts",
     "condition", "currentOutlook", "outlookIcon", "feelsLike", "currentStats", "detailsGrid", "precipCard", "precipIcon", "precipSummary", "alertCard",
-    "alertHeadline", "alertBody", "alertDetails", "hourlyForecast", "hourlyPrecipToggle", "hourlyWindToggle", "dailyForecast",
+    "alertHeadline", "alertBody", "alertDetails", "hourlyForecast", "hourlyRangeLabel", "hourlyPrecipToggle", "hourlyWindToggle", "dailyForecast",
     "expandedWeather", "currentNarrative", "radarPreviewCard", "radarPreviewFrame", "radarFrame", "radarPreviewLabel", "radarPanelLabel", "radarToggle", "radarPanel", "radarClose", "radarTime",
     "pollenPanel", "pollenClose", "pollenList", "pollenSummary"
   ].forEach((id) => {
@@ -4200,7 +4222,11 @@ function windChartY(speed, maxSpeed) {
 function renderHourly(hours) {
   elements.hourlyForecast.replaceChildren();
   lastHourlyHours = Array.isArray(hours) ? hours : [];
-  const chartHours = getCurrentHourForecast(lastHourlyHours).slice(0, 8);
+  const chartHours = getCurrentHourForecast(lastHourlyHours).slice(0, hourlyExtended ? 24 : 8);
+  elements.hourlyForecast.classList.toggle("is-extended", hourlyExtended);
+  elements.hourlyRangeLabel.textContent = chartHours.length
+    ? `Next ${chartHours.length} ${chartHours.length === 1 ? "hour" : "hours"}`
+    : "Hourly forecast";
   activeHourlyIndex = Math.max(0, Math.min(activeHourlyIndex, Math.max(0, chartHours.length - 1)));
   if (!chartHours.length) {
     const empty = document.createElement("p");
@@ -4323,7 +4349,7 @@ function renderHourly(hours) {
 }
 
 function setActiveHourly(index) {
-  const chartHours = getCurrentHourForecast(lastHourlyHours).slice(0, 8);
+  const chartHours = getCurrentHourForecast(lastHourlyHours).slice(0, hourlyExtended ? 24 : 8);
   if (!chartHours.length) return;
   activeHourlyIndex = Math.max(0, Math.min(index, chartHours.length - 1));
   hourlySelectionActive = activeHourlyIndex !== 0;
@@ -4614,6 +4640,16 @@ function togglePanel(button, panel, force) {
   }
   panel.hidden = !shouldOpen;
   button.setAttribute("aria-expanded", String(shouldOpen));
+  if (panel === elements.expandedWeather) {
+    elements.dockHourlyToggle.setAttribute("aria-expanded", String(shouldOpen));
+    if (!shouldOpen && hourlyExtended) {
+      hourlyExtended = false;
+      activeHourlyIndex = 0;
+      hourlySelectionActive = false;
+      if (activeDashboardData?.details) renderDetails(activeDashboardData.details);
+      renderHourly(lastHourlyHours);
+    }
+  }
   if (dailyCard) dailyCard.classList.toggle("is-open", shouldOpen);
 }
 
@@ -4708,16 +4744,26 @@ async function handleUseMyLocation() {
 
 function bindInteractions() {
   elements.currentCard.addEventListener("click", (event) => {
-    if (event.target.closest("#hourlyForecast") || event.target.closest(".hourly-metric-toggle")) return;
+    if (event.target.closest(".hourly-panel")) return;
     togglePanel(elements.currentCard, elements.expandedWeather);
   });
   elements.currentCard.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" && event.key !== " ") return;
-    if (event.target.closest("#hourlyForecast") || event.target.closest(".hourly-metric-toggle")) return;
+    if (event.target.closest(".hourly-panel")) return;
     event.preventDefault();
     togglePanel(elements.currentCard, elements.expandedWeather);
   });
   elements.radarPreviewCard.addEventListener("click", () => toggleRadar(true));
+  elements.dockHourlyToggle.addEventListener("click", () => {
+    hourlyExtended = true;
+    activeHourlyIndex = 0;
+    hourlySelectionActive = false;
+    if (activeDashboardData?.details) renderDetails(activeDashboardData.details);
+    renderHourly(lastHourlyHours);
+    togglePanel(elements.currentCard, elements.expandedWeather, true);
+    elements.hourlyForecast.scrollLeft = 0;
+    elements.hourlyForecast.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   elements.dockRadarToggle.addEventListener("click", () => toggleRadar(true));
   elements.radarToggle.addEventListener("click", (event) => {
     event.stopPropagation();
@@ -4872,7 +4918,7 @@ async function renderDashboard() {
           renderCurrentWeather(activeDashboardData);
         }
         if (hourlySelectionActive) {
-          const hour = getCurrentHourForecast(Array.isArray(activeDashboardData.hourly) ? activeDashboardData.hourly : []).slice(0, 8)[activeHourlyIndex];
+          const hour = getCurrentHourForecast(Array.isArray(activeDashboardData.hourly) ? activeDashboardData.hourly : []).slice(0, hourlyExtended ? 24 : 8)[activeHourlyIndex];
           renderDetails(hourlyDetailCards(hour, activeDashboardData.details), { preserveAllergenAlerts: true });
         } else {
           renderDetails(activeDashboardData.details);

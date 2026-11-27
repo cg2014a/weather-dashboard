@@ -12,8 +12,8 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.svg" />
     <link rel="icon" href="icons/app-icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css?v2-67" />
-    <script src="version.js?v2-67"></script>
+    <link rel="stylesheet" href="style.css?v2-68" />
+    <script src="version.js?v2-68"></script>
   </head>
   <body>
     <div class="pull-refresh" id="pullRefresh" aria-hidden="true">Release to refresh</div>
@@ -22,6 +22,10 @@
         <p class="app-kicker">
           <span class="kicker-copy"><span class="kicker-brand">SkyStation<span class="kicker-brand-suffix"> Weather</span></span><span class="kicker-separator" aria-hidden="true">·</span><span id="locationLabel" class="kicker-location">Olathe, KS</span><time id="appClock">--:--</time></span>
           <span class="header-actions" role="group" aria-label="Weather shortcuts">
+            <button class="settings-button dock-hourly-button" id="dockHourlyToggle" type="button" aria-label="Hourly forecast" aria-controls="expandedWeather" aria-expanded="false">
+              <img src="icons/nav-hourly.svg" alt="" />
+              <span class="dock-label" aria-hidden="true">Hourly</span>
+            </button>
             <button class="settings-button dock-radar-button" id="dockRadarToggle" type="button" aria-label="Radar" aria-controls="radarPanel" aria-expanded="false">
               <img src="icons/nav-radar.svg" alt="" />
               <span class="dock-label" aria-hidden="true">Radar</span>
@@ -239,8 +243,8 @@
         </section>
       </div>
     </section>
-    <script src="atmospore-client.js?v2-67"></script>
-    <script src="app.js?v2-67"></script>
+    <script src="atmospore-client.js?v2-68"></script>
+    <script src="app.js?v2-68"></script>
   </body>
 </html>
 
