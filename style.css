@@ -444,7 +444,6 @@ body.pollen-open { overflow: hidden; }
   .weather-page { padding-left: 8px; padding-right: 8px; }
   .weather-shell { gap: 10px; }
   .app-kicker { margin-top: 0; font-size: .7rem; }
-  .kicker-brand-suffix { display: none; }
   h1 { font-size: 1.18rem; }
   .current-content { grid-template-columns: minmax(0, 1fr) clamp(152px, 44vw, 178px); gap: 8px; padding: 22px 10px 5px; }
   .expanded-weather { margin-left: 12px; margin-right: 12px; }
@@ -508,6 +507,7 @@ body.pollen-open { overflow: hidden; }
 }
 
 @media (max-width: 360px) {
+  .app-kicker time { display: none; }
   .quick-grid { grid-template-columns: 1fr; }
   .current-content { grid-template-columns: minmax(0, 1fr) minmax(146px, 44vw); gap: 6px; padding-left: 8px; padding-right: 8px; }
   .temp-row { gap: 6px; }
