@@ -3063,6 +3063,7 @@ let currentHealthDetails = [];
 let currentPollenNote = "";
 let dashboardRequestId = 0;
 let locationRequestId = 0;
+let lastDeviceLocationAt = 0;
 let lastHourlyHours = [];
 let lastDailyDays = [];
 let activeDashboardData = null;
@@ -3482,6 +3483,16 @@ function deviceLocationSupported() {
   return Boolean(navigator.geolocation?.getCurrentPosition);
 }
 
+async function deviceLocationPermissionGranted() {
+  if (!navigator.permissions?.query) return false;
+  try {
+    const permission = await navigator.permissions.query({ name: "geolocation" });
+    return permission.state === "granted";
+  } catch {
+    return false;
+  }
+}
+
 function getDeviceLocation({ userInitiated = false } = {}) {
   if ((!userInitiated && !autoLocationEnabled) || !deviceLocationSupported()) return Promise.resolve(null);
   return new Promise((resolve) => {
@@ -3493,6 +3504,7 @@ function getDeviceLocation({ userInitiated = false } = {}) {
           resolve(null);
           return;
         }
+        lastDeviceLocationAt = Date.now();
         resolve({
           label: "Current Location",
           query: currentLocation.query || currentLocation.label,
@@ -3511,6 +3523,8 @@ function getDeviceLocation({ userInitiated = false } = {}) {
 
 async function locationForDashboard() {
   if (currentLocation?.isDeviceLocation && autoLocationEnabled) {
+    if (Date.now() - lastDeviceLocationAt < WEATHER_REFRESH_MAX_AGE_MS) return currentLocation;
+    if (!await deviceLocationPermissionGranted()) return { ...currentLocation, label: "Last known location" };
     const detectedLocation = await getDeviceLocation();
     if (!currentLocation?.isDeviceLocation || !autoLocationEnabled) return currentLocation;
     if (isValidLocation(detectedLocation)) {
@@ -4731,7 +4745,7 @@ function bindInteractions() {
   elements.autoLocationToggle.addEventListener("change", () => {
     saveAutoLocationEnabled(elements.autoLocationToggle.checked);
     elements.locationStatus.textContent = autoLocationEnabled
-      ? "Device location refreshes when the app opens or weather updates."
+      ? "Device location refreshes automatically when access is allowed. Otherwise, your last known location is used."
       : "Automatic location is off. The ZIP or city above will be used.";
   });
   elements.dailyLayoutToggle.addEventListener("change", () => {
